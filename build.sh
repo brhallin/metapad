@@ -29,7 +29,7 @@ echo "Compiling resources..."
 windres -DUSE_RICH_EDIT metapad.rc -o build/metapad.res -O coff
 
 echo "Compiling sources..."
-gcc -DUSE_RICH_EDIT -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 \
+gcc -DUSE_RICH_EDIT -DBUILD_METAPAD_UNICODE -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 \
     -c metapad.c cencode.c cdecode.c
 
 mv metapad.o cencode.o cdecode.o build/

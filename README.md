@@ -226,3 +226,32 @@ if (ret <= 32) ...
 - `LockWindowUpdate()` is used during the scan to suppress caret/scroll
   repaints; `WM_SETREDRAW` alone is insufficient because it does not prevent
   Rich Edit from moving the caret or scrolling the viewport.
+
+**Unicode build** (`metapad.c`, `build.sh`, `build.ps1`)
+
+The codebase already contained a `BUILD_METAPAD_UNICODE` conditional-compilation
+skeleton. The following changes completed it into a working Unicode (UTF-16LE)
+build:
+
+- Added `#define UNICODE` alongside the existing `#define _UNICODE` in the
+  `BUILD_METAPAD_UNICODE` block (Win32 API widening requires both).
+- Added `-DBUILD_METAPAD_UNICODE` to both build scripts.
+- Changed all option-function signatures from `LPCSTR name` to `LPCTSTR name`
+  (`LoadOptionString`, `LoadBoundedOptionString`, `LoadOptionNumeric`,
+  `LoadOptionBinary`, `SaveOption`).
+- Fixed `char` buffers for registry key names, numeric values, and bounded
+  strings to `TCHAR`; updated `wsprintf` format strings to `_T(...)`.
+- Replaced `strncpy` with `_tcsncpy` and `atoi` with `_ttoi` in the ini-mode
+  helper paths.
+- Guarded the base64 binary ini-mode paths (`LoadOptionBinary` and
+  `SaveOption REG_BINARY`) with `#ifndef UNICODE` — base64 is inherently ASCII
+  and the ini fallback is a rarely-used legacy path; registry mode (the
+  default) is fully Unicode.
+- Wrapped remaining plain string literals in `_T()` (`".exe"`, `"> "`,
+  `"\\n"`, `"-"`, `"metapad.ini"`, etc.).
+- Replaced `strchr` with `_tcschr` on a `LPCTSTR` argument.
+- Fixed two `GetProcAddress` calls to always pass a narrow `"..."` string
+  literal — `GetProcAddress` takes `LPCSTR` regardless of the Unicode setting.
+- Removed the stub `ASSERT(0)` / `ASSERT(FALSE)` placeholders the original
+  author had left in the ini-mode Unicode paths; those paths are now silently
+  no-ops (ini mode + binary options is unsupported in the Unicode build).

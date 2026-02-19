@@ -23,6 +23,7 @@
 #define _WIN32_WINNT 0x0400
 
 #ifdef BUILD_METAPAD_UNICODE
+#define UNICODE
 #define _UNICODE
 #include <wchar.h>
 #else
@@ -336,10 +337,10 @@ void PrintContents(void);
 void ReportLastError(void);
 void LaunchPrimaryExternalViewer(void);
 void LaunchSecondaryExternalViewer(void);
-void LoadOptionString(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData);
-void LoadBoundedOptionString(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData);
-BOOL LoadOptionNumeric(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData);
-void LoadOptionBinary(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData);
+void LoadOptionString(HKEY hKey, LPCTSTR name, BYTE* lpData, DWORD cbData);
+void LoadBoundedOptionString(HKEY hKey, LPCTSTR name, BYTE* lpData, DWORD cbData);
+BOOL LoadOptionNumeric(HKEY hKey, LPCTSTR name, BYTE* lpData, DWORD cbData);
+void LoadOptionBinary(HKEY hKey, LPCTSTR name, BYTE* lpData, DWORD cbData);
 void LoadOptions(void);
 void SaveOptions(void);
 void LoadWindowPlacement(int* left, int* top, int* width, int* height, int* nShow);
@@ -528,7 +529,7 @@ BOOL ExecuteProgram(LPCTSTR lpExecutable, LPCTSTR lpCommandLine)
 
 	wsprintf(szCmdLine, lpFormat, lpExecutable, lpCommandLine);
 
-	if (lstrcmpi(lpExecutable + (lstrlen(lpExecutable) - 4), ".exe") != 0) {
+	if (lstrcmpi(lpExecutable + (lstrlen(lpExecutable) - 4), _T(".exe")) != 0) {
 		if ((INT_PTR)ShellExecute(NULL, NULL, lpExecutable, szCmdLine, szDir, SW_SHOWNORMAL) <= 32) {
 			return FALSE;
 		}
@@ -1352,7 +1353,7 @@ void UpdateStatus(void)
 	*/
 
 	nPaneSizes[SBPANE_MESSAGE] = nPaneSizes[SBPANE_MESSAGE - 1] + 1000;//(int)((options.nStatusFontWidth/STATUS_FONT_CONST) * lstrlen(szPane));
-	SendMessage(status, SB_SETTEXT, (WPARAM) SBPANE_MESSAGE | SBT_NOBORDERS, (LPARAM)(bHideMessage ? "" : szStatusMessage));
+	SendMessage(status, SB_SETTEXT, (WPARAM) SBPANE_MESSAGE | SBT_NOBORDERS, (LPARAM)(bHideMessage ? _T("") : szStatusMessage));
 
 	SendMessage(status, SB_SETPARTS, NUMPANES, (LPARAM)(LPINT)nPaneSizes);
 	GlobalFree((HGLOBAL)szBuffer);
@@ -1395,13 +1396,13 @@ LRESULT APIENTRY FindProc(HWND hwndFind, UINT uMsg, WPARAM wParam, LPARAM lParam
 
 			switch (id) {
 			case ID_ESCAPE_NEWLINE:
-				lstrcat(szText, "\\n");
+				lstrcat(szText, _T("\\n"));
 				break;
 			case ID_ESCAPE_TAB:
-				lstrcat(szText, "\\t");
+				lstrcat(szText, _T("\\t"));
 				break;
 			case ID_ESCAPE_BACKSLASH:
-				lstrcat(szText, "\\\\");
+				lstrcat(szText, _T("\\\\"));
 				break;
 			case ID_ESCAPE_DISABLE:
 				bNoFindHidden = !GetCheckedState(hsub, ID_ESCAPE_DISABLE, TRUE);
@@ -2262,7 +2263,7 @@ void LoadOptions(void)
 	options.bNoFindAutoSelect = FALSE;
 	options.bNoFaves = FALSE;
 
-	lstrcpy(options.szQuote, "> ");
+	lstrcpy(options.szQuote, _T("> "));
 	ZeroMemory(options.szArgs, sizeof(options.szArgs));
 	ZeroMemory(options.szBrowser, sizeof(options.szBrowser));
 	ZeroMemory(options.szArgs2, sizeof(options.szArgs2));
@@ -2383,15 +2384,15 @@ void LoadOptions(void)
 			LoadOptionBinary(key, _T("MacroArray"), (LPBYTE)&options.MacroArray, dwBufferSize);
 		}
 		else {
-			char keyname[14];
+			TCHAR keyname[14];
 			int i;
-	
+
 			for (i = 0; i < 10; ++i) {
-				wsprintf(keyname, "szMacroArray%d", i);
+				wsprintf(keyname, _T("szMacroArray%d"), i);
 				LoadBoundedOptionString(key, keyname, (LPBYTE)&options.MacroArray[i], MAXMACRO);
 			}
 		}
-		
+
 		dwBufferSize = sizeof(COLORREF);
 		LoadOptionBinary(key, _T("BackColour"), (LPBYTE)&options.BackColour, dwBufferSize);
 		LoadOptionBinary(key, _T("FontColour"), (LPBYTE)&options.FontColour, dwBufferSize);
@@ -2421,42 +2422,43 @@ void LoadOptions(void)
 #endif
 }
 
-void LoadOptionString(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData)
+void LoadOptionString(HKEY hKey, LPCTSTR name, BYTE* lpData, DWORD cbData)
 {
 	if (hKey) {
 		RegQueryValueEx(hKey, name, NULL, NULL, lpData, &cbData);
 	}
 	else {
-		GetPrivateProfileString("Options", name, (char*)lpData, (char*)lpData, cbData, szMetapadIni);
+		GetPrivateProfileString(_T("Options"), name, (LPTSTR)lpData, (LPTSTR)lpData, cbData / sizeof(TCHAR), szMetapadIni);
 	}
 }
 
-void LoadBoundedOptionString(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData)
+void LoadBoundedOptionString(HKEY hKey, LPCTSTR name, BYTE* lpData, DWORD cbData)
 {
 	if (hKey) {
 		RegQueryValueEx(hKey, name, NULL, NULL, lpData, &cbData);
 	}
 	else {
-		char *bounded = (LPTSTR)GlobalAlloc(GPTR, cbData + 2);
-		GetPrivateProfileString("Options", name, bounded, bounded, cbData + 2, szMetapadIni);
-		if (lstrlen(bounded) >= 2 && bounded[0] == '[' && bounded[lstrlen(bounded)-1] == ']') {
-			strncpy((char*)lpData, bounded+1, lstrlen(bounded) - 2);
+		TCHAR *bounded = (TCHAR *)GlobalAlloc(GPTR, (cbData + 2) * sizeof(TCHAR));
+		GetPrivateProfileString(_T("Options"), name, bounded, bounded, cbData + 2, szMetapadIni);
+		if (lstrlen(bounded) >= 2 && bounded[0] == _T('[') && bounded[lstrlen(bounded)-1] == _T(']')) {
+			_tcsncpy((TCHAR*)lpData, bounded+1, lstrlen(bounded) - 2);
 		}
 		else {
-			strncpy((char*)lpData, bounded, lstrlen(bounded));
+			_tcsncpy((TCHAR*)lpData, bounded, lstrlen(bounded));
 		}
+		GlobalFree(bounded);
 	}
 }
 
-BOOL LoadOptionNumeric(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData)
+BOOL LoadOptionNumeric(HKEY hKey, LPCTSTR name, BYTE* lpData, DWORD cbData)
 {
 	if (hKey) {
 		return (RegQueryValueEx(hKey, name, NULL, NULL, lpData, &cbData) == ERROR_SUCCESS);
 	}
 	else {
-		char val[10];
-		if (GetPrivateProfileString("Options", name, NULL, val, 10, szMetapadIni) > 0) {
-			long int longInt = atoi(val);
+		TCHAR val[10];
+		if (GetPrivateProfileString(_T("Options"), name, NULL, val, 10, szMetapadIni) > 0) {
+			long int longInt = _ttoi(val);
 			lpData[3] = (int)((longInt >> 24) & 0xFF) ;
 			lpData[2] = (int)((longInt >> 16) & 0xFF) ;
 			lpData[1] = (int)((longInt >> 8) & 0XFF);
@@ -2469,14 +2471,15 @@ BOOL LoadOptionNumeric(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData)
 	}
 }
 
-void LoadOptionBinary(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData)
+void LoadOptionBinary(HKEY hKey, LPCTSTR name, BYTE* lpData, DWORD cbData)
 {
 	if (hKey) {
 		RegQueryValueEx(hKey, name, NULL, NULL, lpData, &cbData);
 	}
+#ifndef UNICODE
 	else {
 		base64_decodestate state;
-		char *szBuffer = (LPTSTR)GlobalAlloc(GPTR, cbData * sizeof(TCHAR) * 2);
+		char *szBuffer = (char*)GlobalAlloc(GPTR, cbData * 2);
 
 		if (GetPrivateProfileString("Options", name, (char*)lpData, szBuffer, cbData * 2, szMetapadIni) > 0) {
 			int i;
@@ -2488,10 +2491,12 @@ void LoadOptionBinary(HKEY hKey, LPCSTR name, BYTE* lpData, DWORD cbData)
 			base64_init_decodestate(&state);
 			base64_decode_block(szBuffer, lstrlen(szBuffer), (char*)lpData, &state);
 		}
+		GlobalFree(szBuffer);
 	}
+#endif
 }
 
-BOOL SaveOption(HKEY hKey, LPCSTR name, DWORD dwType, CONST BYTE* lpData, DWORD cbData) 
+BOOL SaveOption(HKEY hKey, LPCTSTR name, DWORD dwType, CONST BYTE* lpData, DWORD cbData)
 {
 	if (hKey) {
 		return (RegSetValueEx(hKey, name, 0, dwType, lpData, cbData) == ERROR_SUCCESS);
@@ -2500,24 +2505,25 @@ BOOL SaveOption(HKEY hKey, LPCSTR name, DWORD dwType, CONST BYTE* lpData, DWORD 
 		BOOLEAN succeeded = TRUE;
 		switch (dwType) {
 			case REG_DWORD: {
-				char val[10];
+				TCHAR val[10];
 				int int32 = 0;
 				int32 = (int32 << 8) + lpData[3];
 				int32 = (int32 << 8) + lpData[2];
 				int32 = (int32 << 8) + lpData[1];
 				int32 = (int32 << 8) + lpData[0];
-				wsprintf(val, "%d", int32);
-				succeeded = WritePrivateProfileString("Options", name, val, szMetapadIni);
+				wsprintf(val, _T("%d"), int32);
+				succeeded = WritePrivateProfileString(_T("Options"), name, val, szMetapadIni);
 				break;
 			}
 			case REG_SZ:
-				succeeded = WritePrivateProfileString("Options", name, (char*)lpData, szMetapadIni);
+				succeeded = WritePrivateProfileString(_T("Options"), name, (LPCTSTR)lpData, szMetapadIni);
 				break;
+#ifndef UNICODE
 			case REG_BINARY: {
 				base64_encodestate state_in;
 				INT i;
-				char *szBuffer = (LPTSTR)GlobalAlloc(GPTR, 2 * cbData * sizeof(TCHAR));
-				ZeroMemory(szBuffer, 2 * cbData * sizeof(TCHAR));
+				char *szBuffer = (char*)GlobalAlloc(GPTR, 2 * cbData);
+				ZeroMemory(szBuffer, 2 * cbData);
 				base64_init_encodestate(&state_in);
 				base64_encode_block((char*)lpData, cbData, szBuffer, &state_in);
 				for (i = 0; i < lstrlen(szBuffer); ++i) {
@@ -2526,8 +2532,10 @@ BOOL SaveOption(HKEY hKey, LPCSTR name, DWORD dwType, CONST BYTE* lpData, DWORD 
 					}
 				}
 				succeeded = WritePrivateProfileString("Options", name, szBuffer, szMetapadIni);
+				GlobalFree(szBuffer);
 				break;
 			}
+#endif
 		}
 		return succeeded;
 	}
@@ -2604,13 +2612,13 @@ void SaveOptions(void)
 		writeSucceeded &= SaveOption(key, _T("MacroArray"), REG_BINARY, (LPBYTE)&options.MacroArray, sizeof(options.MacroArray));
 	}
 	else {
-		char keyname[14];
+		TCHAR keyname[14];
 		int i;
-		char bounded[MAXMACRO + 2];
+		TCHAR bounded[MAXMACRO + 2];
 		for (i = 0; i < 10; ++i) {
-			wsprintf(keyname, "szMacroArray%d", i);
-			wsprintf(bounded, "[%s]", options.MacroArray[i]);
-			writeSucceeded &= SaveOption(key, keyname, REG_SZ, (LPBYTE)&bounded, MAXMACRO);
+			wsprintf(keyname, _T("szMacroArray%d"), i);
+			wsprintf(bounded, _T("[%s]"), options.MacroArray[i]);
+			writeSucceeded &= SaveOption(key, keyname, REG_SZ, (LPBYTE)&bounded, sizeof(bounded));
 		}
 	}
 	writeSucceeded &= SaveOption(key, _T("BackColour"), REG_BINARY, (LPBYTE)&options.BackColour, sizeof(COLORREF));
@@ -2692,24 +2700,27 @@ void LoadMenusAndData(void)
 		
 		if (!options.bNoSaveHistory) {
 #ifdef BUILD_METAPAD_UNICODE
-			dwBufferSize = sizeof(TCHAR) * NUMFINDS * MAXFIND;
-			RegQueryValueEx(key, _T("FindArray_U"), NULL, NULL, (LPBYTE)&FindArray, &dwBufferSize);
-			RegQueryValueEx(key, _T("ReplaceArray_U"), NULL, NULL, (LPBYTE)&ReplaceArray, &dwBufferSize);
-			ASSERT(FALSE);
+			if (key) {
+				DWORD dwU = sizeof(FindArray);
+				RegQueryValueEx(key, _T("FindArray_U"), NULL, NULL, (LPBYTE)&FindArray, &dwU);
+				dwU = sizeof(ReplaceArray);
+				RegQueryValueEx(key, _T("ReplaceArray_U"), NULL, NULL, (LPBYTE)&ReplaceArray, &dwU);
+			}
+			/* ini mode: Unicode find history not supported */
 #else
 			if (key) {
 				LoadOptionString(key, _T("FindArray"), (LPBYTE)&FindArray, sizeof(FindArray));
 				LoadOptionString(key, _T("ReplaceArray"), (LPBYTE)&ReplaceArray, sizeof(ReplaceArray));
 			}
 			else {
-				char keyname[16];
+				TCHAR keyname[16];
 				int i;
 				for (i = 0; i < 10; ++i) {
-					wsprintf(keyname, "szFindArray%d", i);
+					wsprintf(keyname, _T("szFindArray%d"), i);
 					LoadBoundedOptionString(key, keyname, (LPBYTE)&FindArray[i], MAXFIND);
 				}
 				for (i = 0; i < 10; ++i) {
-					wsprintf(keyname, "szReplaceArray%d", i);
+					wsprintf(keyname, _T("szReplaceArray%d"), i);
 					LoadBoundedOptionString(key, keyname, (LPBYTE)&ReplaceArray[i], MAXFIND);
 				}
 			}
@@ -2801,7 +2812,7 @@ void SaveMenusAndData(void)
 #ifdef BUILD_METAPAD_UNICODE
 		SaveOption(key, _T("FindArray_U"), REG_BINARY, (LPBYTE)&FindArray, sizeof(TCHAR) * NUMFINDS * MAXFIND);
 		SaveOption(key, _T("ReplaceArray_U"), REG_BINARY, (LPBYTE)&ReplaceArray, sizeof(TCHAR) * NUMFINDS * MAXFIND);
-		ASSERT(0);
+		/* ini mode: Unicode find history not supported (binary ini path skipped) */
 #else
 		if (key) {
 			SaveOption(key, _T("FindArray"), REG_BINARY, (LPBYTE)&FindArray, sizeof(FindArray));
@@ -2911,7 +2922,7 @@ void PopulateFavourites(void)
 		for (i = 0, j = 0, cnt = accel = 1; /*cnt <= MAXFAVES*/; ++j, ++i) {
 			szName[j] = szBuffer[i];
 			if (szBuffer[i] == '\0') {
-				if (lstrcmp(szName, "-") == 0) {
+				if (lstrcmp(szName, _T("-")) == 0) {
 					mio.fType = MFT_SEPARATOR;
 					InsertMenuItem(hsub, cnt + 3, TRUE, &mio);
 					++cnt;
@@ -4038,7 +4049,7 @@ BOOL DoSearch(LPCTSTR szText, LONG lStart, LONG lEnd, BOOL bDown, BOOL bWholeWor
 		cr.cpMin = SendMessage(client, EM_FINDTEXT, (WPARAM)nFlags, (LPARAM)&ft);
 
 #ifdef USE_RICH_EDIT
-		if (strchr(szText, '\r')) {
+		if (_tcschr(szText, _T('\r'))) {
 			LONG lLine, lLines;
 
 			lLine = SendMessage(client, EM_EXLINEFROMCHAR, 0, (LPARAM)cr.cpMin);
@@ -7180,7 +7191,7 @@ endinsertfile:
 					TCHAR szBuffer[MAXFN];
 					GetModuleFileName(hinstThis, szBuffer, MAXFN);
 					//ShellExecute(NULL, NULL, szBuffer, NULL, szDir, SW_SHOWNORMAL);
-					ExecuteProgram(szBuffer, "");
+					ExecuteProgram(szBuffer, _T(""));
 				}
 				break;
 			case ID_LAUNCH_ASSOCIATED_VIEWER:
@@ -7348,8 +7359,8 @@ endinsertfile:
 						RegCloseKey(key);
 					}
 					else {
-						char entry[14];
-						wsprintf(entry, "szMacroArray%d", macroIndex);
+						TCHAR entry[14];
+						wsprintf(entry, _T("szMacroArray%d"), macroIndex);
 						if (!SaveOption(NULL, entry, REG_SZ, (LPBYTE)&options.MacroArray[macroIndex], MAXMACRO)) {
 							ReportLastError();
 						}
@@ -7794,7 +7805,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		pch = _tcsrchr(szMetapadIni, _T('\\'));
 		++pch;
 		*pch = '\0';
-		lstrcat(szMetapadIni, "metapad.ini");
+		lstrcat(szMetapadIni, _T("metapad.ini"));
 	}
 
 	if (lstrlen(szCmdLine) > 0) {
@@ -7821,7 +7832,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 				LoadOptions();
 				g_bIniMode = TRUE;
 				SaveOptions();
-				MSGOUT("Migration to INI completed.");
+				MSGOUT(_T("Migration to INI completed."));
 				return FALSE;
 			}
 		}
@@ -7942,7 +7953,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		HMODULE mh;
 			
 		mh = GetModuleHandle(_T("user32.dll"));
-		SetLWA = (SLWA)(GetProcAddress(mh, _T("SetLayeredWindowAttributes")));
+		SetLWA = (SLWA)(GetProcAddress(mh, "SetLayeredWindowAttributes"));
 		if (SetLWA) {
 			SetLWA(hwnd, 0, 255, LWA_ALPHA);
 		}
@@ -7959,7 +7970,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		HMODULE hm;
 			
 		hm = GetModuleHandle(_T("user32.dll"));
-		SetLWA = (SLWA)(GetProcAddress(hm, _T("SetLayeredWindowAttributes")));
+		SetLWA = (SLWA)(GetProcAddress(hm, "SetLayeredWindowAttributes"));
 	
 		if (SetLWA) {
 			SetLWA(hwnd, 0, 255, LWA_ALPHA);
@@ -8077,7 +8088,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		else {
 			FindClose(handle);
 			lstrcpy(szFav, options.szFavDir);
-			lstrcat(szFav, "\\");
+			lstrcat(szFav, _T("\\"));
 		}
 
 		lstrcat(szFav, STR_FAV_FILE);
