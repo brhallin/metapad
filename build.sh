@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -e
+
+# Check for required tools
+missing=()
+for tool in gcc windres; do
+    if ! command -v "$tool" &>/dev/null; then
+        missing+=("$tool")
+    fi
+done
+
+if [ ${#missing[@]} -gt 0 ]; then
+    echo "Error: required tool(s) not found: ${missing[*]}"
+    echo ""
+    echo "Install GCC and windres via WinLibs (MinGW-W64, UCRT runtime):"
+    echo "  https://winlibs.com"
+    echo ""
+    echo "Download the latest Win64 UCRT release, extract to a directory"
+    echo "such as C:\\Apps\\MinGW64, then add its bin\\ folder to your PATH:"
+    echo "  export PATH=\"/c/Apps/MinGW64/bin:\$PATH\""
+    echo ""
+    echo "Restart your terminal and re-run this script."
+    exit 1
+fi
+
+mkdir -p build
+
+echo "Compiling resources..."
+windres -DUSE_RICH_EDIT metapad.rc -o build/metapad.res -O coff
+
+echo "Compiling sources..."
+gcc -DUSE_RICH_EDIT -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 \
+    -c metapad.c cencode.c cdecode.c
+
+mv metapad.o cencode.o cdecode.o build/
+
+echo "Linking..."
+gcc build/metapad.o build/cencode.o build/cdecode.o build/metapad.res \
+    -o build/metapad.exe \
+    -lcomctl32 -lkernel32 -luser32 -lgdi32 -lcomdlg32 -ladvapi32 -lshell32 \
+    -mwindows
+
+echo "Done: build/metapad.exe"

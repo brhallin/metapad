@@ -1,0 +1,42 @@
+# Check for required tools
+$missing = @()
+foreach ($tool in @('gcc', 'windres')) {
+    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
+        $missing += $tool
+    }
+}
+
+if ($missing.Count -gt 0) {
+    Write-Error "Required tool(s) not found: $($missing -join ', ')"
+    Write-Host ""
+    Write-Host "Install GCC and windres via WinLibs (MinGW-W64, UCRT runtime):"
+    Write-Host "  https://winlibs.com"
+    Write-Host ""
+    Write-Host "Download the latest Win64 UCRT release, extract to a directory"
+    Write-Host "such as C:\Apps\MinGW64, then add its bin\ folder to your PATH:"
+    Write-Host '  $env:PATH = "C:\Apps\MinGW64\bin;" + $env:PATH'
+    Write-Host ""
+    Write-Host "Restart your terminal and re-run this script."
+    exit 1
+}
+
+$ErrorActionPreference = 'Stop'
+
+New-Item -ItemType Directory -Force -Path build | Out-Null
+
+Write-Host "Compiling resources..."
+windres -DUSE_RICH_EDIT metapad.rc -o build/metapad.res -O coff
+
+Write-Host "Compiling sources..."
+gcc -DUSE_RICH_EDIT -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 `
+    -c metapad.c cencode.c cdecode.c
+
+Move-Item -Force metapad.o, cencode.o, cdecode.o build/
+
+Write-Host "Linking..."
+gcc build/metapad.o build/cencode.o build/cdecode.o build/metapad.res `
+    -o build/metapad.exe `
+    -lcomctl32 -lkernel32 -luser32 -lgdi32 -lcomdlg32 -ladvapi32 -lshell32 `
+    -mwindows
+
+Write-Host "Done: build/metapad.exe"

@@ -1,0 +1,228 @@
+# metapad
+
+This package contains the source code to metapad (version 3.51). What follows
+is a few points I'd like to make regarding this distribution:
+
+1. The metapad code has been released under the GNU General Public License.
+   This fact directly impacts what you can and cannot do with the source code.
+   See the file `COPYING-LICENSE.txt` (included in this distribution) which
+   will explain things in detail.
+
+2. This source code in its current state is uncommented, unmodular, and
+   generally not very understandable for anyone that is not deeply familiar
+   with it. All of the code is contained in one 8000 line file. Of course
+   this is not the best way to write software that others may read (which was
+   not a concern when I originally wrote it).
+
+3. I no longer consider myself a win32 programming expert by any means. If you
+   are confused by anything you find here please contact your local C/win32
+   guru.
+
+Hope you enjoy. That is all.
+
+— Alexander Davidson, March 2009
+<http://liquidninja.com/metapad>
+
+---
+
+## Building on 64-bit Windows (2026 notes)
+
+The original build files target Dev-C++ / MinGW 3 (2009) and Visual Studio
+2010 (32-bit). To build a working 64-bit executable with a modern toolchain,
+the following changes were required in `metapad.c`.
+
+### Compiler
+
+Tested with GCC 15.2.0 via [WinLibs MinGW-W64 (UCRT runtime)](https://winlibs.com).
+
+### Build commands
+
+Two build scripts are included. Both check for `gcc` and `windres` and print
+install instructions if either is missing. Output is written to
+`build/metapad.exe`. The `build/` directory is excluded from version control
+via `.gitignore`.
+
+**Git Bash / POSIX shell:**
+
+```sh
+bash build.sh
+```
+
+**PowerShell:**
+
+```powershell
+.\build.ps1
+```
+
+> If PowerShell blocks the script due to execution policy, run:
+> `powershell -ExecutionPolicy Bypass -File build.ps1`
+
+<details>
+<summary>Manual build steps</summary>
+
+```sh
+mkdir -p build
+windres -DUSE_RICH_EDIT metapad.rc -o build/metapad.res -O coff
+
+gcc -DUSE_RICH_EDIT -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 \
+    -c metapad.c cencode.c cdecode.c
+
+mv metapad.o cencode.o cdecode.o build/
+
+gcc build/metapad.o build/cencode.o build/cdecode.o build/metapad.res \
+    -o build/metapad.exe \
+    -lcomctl32 -lkernel32 -luser32 -lgdi32 -lcomdlg32 -ladvapi32 -lshell32 \
+    -mwindows
+```
+
+</details>
+
+> **Note:** do not pass `-D_MBCS`. The UCRT runtime does not export MBCS string
+> functions (`_mbsncpy`, `_mbsrchr`, etc.). Without `_MBCS`, the `TCHAR` macros
+> map directly to standard ANSI functions (`strncpy`, `strrchr`, etc.), which
+> work fine.
+
+### Source changes required for 64-bit compatibility
+
+The code was written for 32-bit Windows where `LONG` and pointers are the same
+size. On 64-bit, the following patterns needed updating:
+
+**1. Missing return types on extern declarations** (rejected by GCC 15)
+
+```c
+// Before
+extern atol(const char*);
+extern atoi(const char*);
+
+// After
+extern long atol(const char*);
+extern int  atoi(const char*);
+```
+
+**2. Window/class procedure pointer storage** (`GWL_*` removed in 64-bit headers)
+
+```c
+// Before
+SetWindowLong(hwnd, GWL_WNDPROC, (LONG)proc)
+SetClassLong(hwnd, GCL_HICON, (LONG)icon)
+
+// After
+SetWindowLongPtr(hwnd, GWLP_WNDPROC, (LONG_PTR)proc)
+SetClassLongPtr(hwnd, GCLP_HICON, (LONG_PTR)icon)
+```
+
+**3. Dialog message result constant renamed in 64-bit headers**
+
+```c
+DWL_MSGRESULT  ->  DWLP_MSGRESULT
+```
+
+**4. `MainWndProc` return type** (`LONG` is always 32-bit; `LRESULT` is 64-bit on x64)
+
+```c
+// Before
+LONG WINAPI MainWndProc(...)
+
+// After
+LRESULT WINAPI MainWndProc(...)
+```
+
+**5. `SB_SETPARTS` lParam must carry a pointer** (`DWORD` truncates to 32 bits)
+
+```c
+// Before
+SendMessage(status, SB_SETPARTS, N, (DWORD)(LPINT)arr)
+
+// After
+SendMessage(status, SB_SETPARTS, N, (LPARAM)(LPINT)arr)
+```
+
+**6. `CharLower` single-character idiom** (signed `char` sign-extends on 64-bit)
+
+```c
+// Before
+(TCHAR)CharLower((LPTSTR)ch)
+
+// After
+(TCHAR)(ULONG_PTR)CharLower((LPTSTR)(ULONG_PTR)(unsigned char)ch)
+```
+
+**7. `WM_CTLCOLORBTN` returning `HBRUSH` from a `BOOL CALLBACK` dialog proc**
+(`HBRUSH` is a 64-bit pointer; `BOOL` is 32-bit, so it was truncated)
+
+```c
+// Before
+return (BOOL)hbrush;
+
+// After
+SetWindowLongPtr(hwndDlg, DWLP_MSGRESULT, (LONG_PTR)hbrush);
+return TRUE;
+```
+
+**8. `PROPSHEETHEADER_V1_SIZE` redefinition warning**
+(MinGW-W64 headers already define this constant)
+
+```c
+// Before
+#if defined(__MINGW32__)
+#define PROPSHEETHEADER_V1_SIZE ...
+#endif
+
+// After
+#if defined(__MINGW32__)
+#ifndef PROPSHEETHEADER_V1_SIZE
+#define PROPSHEETHEADER_V1_SIZE ...
+#endif
+#endif
+```
+
+**9. `ShellExecute` return value cast** (`HINSTANCE` is a pointer, not an `int`)
+
+```c
+// Before
+int ret = (int)ShellExecute(...)
+if (ret <= 32) ...
+
+// After
+INT_PTR ret = (INT_PTR)ShellExecute(...)
+if (ret <= 32) ...
+```
+
+---
+
+### Modernizations
+
+**High-DPI awareness and Common Controls v6** (`metapad.manifest`, `metapad.rc`,
+`metapad.c`)
+
+- The manifest embed line in `metapad.rc` was commented out — uncommented so
+  the manifest is actually embedded in the executable.
+- Fixed `processorArchitecture` from `X86` to `*` to match the 64-bit build.
+- Added `PerMonitorV2` / `PerMonitor` DPI awareness to the manifest, eliminating
+  the blurry scaled menu bar on high-DPI displays.
+- Replaced `InitCommonControls()` with `InitCommonControlsEx()` using
+  `ICC_BAR_CLASSES | ICC_STANDARD_CLASSES` to activate Common Controls v6
+  visual styles properly.
+
+**Toolbar DPI scaling** (`metapad.c`)
+
+- Added `GetWindowDpi()` helper (tries `GetDpiForWindow` on Windows 10+, falls
+  back to `GetDeviceCaps`).
+- Added `ScaleToolbarBitmap()` helper (`StretchBlt` with `COLORONCOLOR` mode).
+- `CreateToolbar()` now selects `IDB_STD_LARGE_COLOR` (24×24) at DPI > 96 and
+  scales the custom toolbar bitmap to match, rather than always using 16×16 icons.
+
+**Hyperlink colour option** (`resource.h`, `metapad.rc`, `metapad.c`)
+
+- Added a **Hyperlink colour** picker to the Options → View tab (alongside the
+  existing foreground/background colour buttons). Defaults to `RGB(0, 102, 204)`.
+- The chosen colour is persisted to the registry in the same key as all other
+  colour options (`REG_BINARY`, key `HyperlinkColour`).
+- Applied via `ApplyHyperlinkColour()`, which uses a divide-and-conquer
+  algorithm: `EM_GETCHARFORMAT` over a range sets `CFM_LINK` in `dwMask` only
+  when the entire range has uniform link status, allowing large homogeneous
+  regions to be skipped in one message. Cost is O(R·log N) Rich Edit messages
+  rather than O(N), where R is the number of link runs.
+- `LockWindowUpdate()` is used during the scan to suppress caret/scroll
+  repaints; `WM_SETREDRAW` alone is insufficient because it does not prevent
+  Rich Edit from moving the caret or scrolling the viewport.
