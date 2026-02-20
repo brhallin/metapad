@@ -64,12 +64,13 @@ bash build.sh
 mkdir -p build
 windres -DUSE_RICH_EDIT metapad.rc -o build/metapad.res -O coff
 
-gcc -DUSE_RICH_EDIT -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 \
-    -c metapad.c cencode.c cdecode.c
+gcc -DUSE_RICH_EDIT -DBUILD_METAPAD_UNICODE -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 \
+    -c metapad.c options.c fileio.c ui.c search.c dialogs.c print.c cencode.c cdecode.c
 
-mv metapad.o cencode.o cdecode.o build/
+mv metapad.o options.o fileio.o ui.o search.o dialogs.o print.o cencode.o cdecode.o build/
 
-gcc build/metapad.o build/cencode.o build/cdecode.o build/metapad.res \
+gcc build/metapad.o build/options.o build/fileio.o build/ui.o build/search.o \
+    build/dialogs.o build/print.o build/cencode.o build/cdecode.o build/metapad.res \
     -o build/metapad.exe \
     -lcomctl32 -lkernel32 -luser32 -lgdi32 -lcomdlg32 -ladvapi32 -lshell32 \
     -mwindows
@@ -255,3 +256,22 @@ build:
 - Removed the stub `ASSERT(0)` / `ASSERT(FALSE)` placeholders the original
   author had left in the ini-mode Unicode paths; those paths are now silently
   no-ops (ini mode + binary options is unsupported in the Unicode build).
+
+---
+
+**Source refactoring — multi-file split** (`metapad.h`, `options.c`, `fileio.c`,
+`ui.c`, `search.c`, `dialogs.c`, `print.c`)
+
+The original single 8,215-line `metapad.c` was split into a shared header and
+seven functional modules. No logic was changed — the split is purely mechanical.
+
+| File | Contents |
+|------|----------|
+| `metapad.h` | Shared header: Unicode setup, all `#include`s, `#define`s, option struct, `extern` globals, all public forward declarations |
+| `metapad.c` | Residual core: global definitions, `GetString`, `EditProc`, `FindProc`, `MainWndProc`, `LoadThread`, `WinMain` |
+| `options.c` | Registry/INI load and save: `LoadOptions`, `SaveOptions`, `LoadWindowPlacement`, `LoadMenusAndData`, etc. |
+| `fileio.c` | File I/O: `IsBOM`, `LoadFile`, `SaveFile`, `UpdateCaption`, `MakeNewFile`, `SetFileFormat`, `ExpandFilename`, etc. |
+| `ui.c` | UI management: `CreateToolbar`, `CreateStatusbar`, `UpdateStatus`, `SetFont`, `PopulateMRUList`, `FixMRUMenus`, `ApplyHyperlinkColour`, etc. |
+| `search.c` | Search/replace/navigate: `DoSearch`, `SearchFile`, `SelectWord`, `GotoLine`, `ParseForEscapeSeqs`, `GetShadowBuffer` |
+| `dialogs.c` | Settings dialog procs: `AboutDialogProc`, `GotoDialogProc`, `AdvancedPageProc`, `GeneralPageProc`, `SheetInitProc`, etc. |
+| `print.c` | Printing and external programs: `PrintContents`, `AbortDlgProc`, `LaunchInViewer`, `LoadAndVerifyLanguagePlugin`, etc. |
