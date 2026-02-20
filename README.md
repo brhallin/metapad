@@ -62,10 +62,12 @@ bash build.sh
 
 ```sh
 mkdir -p build
-windres -DUSE_RICH_EDIT metapad.rc -o build/metapad.res -O coff
+(cd res && windres -I../include -DUSE_RICH_EDIT metapad.rc -o ../build/metapad.res -O coff)
 
 gcc -DUSE_RICH_EDIT -DBUILD_METAPAD_UNICODE -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 \
-    -c metapad.c options.c fileio.c ui.c search.c dialogs.c print.c cencode.c cdecode.c
+    -Iinclude \
+    -c src/metapad.c src/options.c src/fileio.c src/ui.c src/search.c \
+       src/dialogs.c src/print.c src/cencode.c src/cdecode.c
 
 mv metapad.o options.o fileio.o ui.o search.o dialogs.o print.o cencode.o cdecode.o build/
 
