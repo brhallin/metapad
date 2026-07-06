@@ -3,19 +3,19 @@
 BOOL IsBOM(PBYTE pb, int bomType)
 {
 	if (bomType == TYPE_UTF_8) {
-		if ((*pb == 0xEF) & (*(pb+1) == 0xBB) & (*(pb+2) == 0xBF))
+		if ((*pb == 0xEF) && (*(pb+1) == 0xBB) && (*(pb+2) == 0xBF))
 			return TRUE;
 		else
 			return FALSE;
 	}
 	else if (bomType == TYPE_UTF_16) {
-		if ((*pb == 0xFF) & (*(pb+1) == 0xFE))
+		if ((*pb == 0xFF) && (*(pb+1) == 0xFE))
 			return TRUE;
 		else
 			return FALSE;
 	}
 	else if (bomType == TYPE_UTF_16_BE) {
-		if ((*pb == 0xFE) & (*(pb+1) == 0xFF))
+		if ((*pb == 0xFE) && (*(pb+1) == 0xFF))
 			return TRUE;
 		else
 			return FALSE;
@@ -210,7 +210,7 @@ BOOL SaveCurrentFileAs(void)
 		ofn.lpstrFilter = szCustomFilter;
 		ofn.lpstrDefExt = _T("txt");
 	}
-	
+
 	ofn.lpstrCustomFilter = (LPTSTR)NULL;
 	ofn.nMaxCustFilter = 0L;
 	ofn.nFilterIndex = 1L;
@@ -223,7 +223,7 @@ BOOL SaveCurrentFileAs(void)
 
 	ofn.lpstrFile = szTmp;
 	ofn.nMaxFile = sizeof(szTmp);
-	
+
 	ofn.lpstrFileTitle = (LPTSTR)NULL;
 	ofn.nMaxFileTitle = 0L;
 	ofn.lpstrInitialDir = szDir;
@@ -252,7 +252,7 @@ BOOL SaveCurrentFileAs(void)
 BOOL SaveCurrentFile(void)
 {
 	SetCurrentDirectory(szDir);
-	
+
 	if (lstrlen(szFile) > 0) {
 		TCHAR szTmp[MAXFN];
 		DWORD dwResult = GetFileAttributes(szFile);
@@ -263,7 +263,7 @@ BOOL SaveCurrentFile(void)
 		}
 		if (bReadOnly) {
 			if (MessageBox(hwnd, GetString(IDS_READONLY_WARNING), STR_METAPAD, MB_ICONEXCLAMATION | MB_OKCANCEL) == IDOK) {
-				return SaveCurrentFileAs();			
+				return SaveCurrentFileAs();
 			}
 			return FALSE;
 		}
@@ -331,8 +331,8 @@ int FixShortFilename(TCHAR *szSrc, TCHAR *szDest)
 				}
 			}
 		}
-	
-		_tcsncpy(sDir, szDest, nDestPos);		
+
+		_tcsncpy(sDir, szDest, nDestPos);
 		sDir[nDestPos] = '*';
 		sDir[nDestPos + 1] = '\0';
 
@@ -379,10 +379,10 @@ void ExpandFilename(LPTSTR szBuffer)
 		if (pdest) {
 			result = pdest - szBuffer + 1;
 			lstrcpyn(szDir, szBuffer, result);
-		}		
+		}
 		if (szDir[lstrlen(szDir) - 1] != _T('\\'))
 			lstrcat(szDir, _T("\\"));
-		
+
 		if (!options.bNoCaptionDir) {
 			lstrcat(szCaptionFile, szDir);
 		}
@@ -508,7 +508,7 @@ void FixTextBufferLE(LPTSTR* pszBuffer)
 #endif
 
 int ConvertAndSetWindowText(LPTSTR szText)
-{	
+{
 	UINT i = 0, cnt = 0, mcnt = 0, j;
 	LPTSTR szBuffer = NULL;
 
@@ -539,7 +539,7 @@ int ConvertAndSetWindowText(LPTSTR szText)
 			if (szText[i] == '\r' && szText[i+1] != '\n')
 				szText[i] = '\n';
 		}
-		
+
 		if (szText[i] == '\r') szText[i] = '\n';
 
 		cnt += mcnt;
@@ -581,7 +581,7 @@ int ConvertAndSetWindowText(LPTSTR szText)
 		}
 #else
 		SetWindowText(client, szBuffer);
-#endif	
+#endif
 		GlobalFree((HGLOBAL) szBuffer);
 	}
 #ifdef STREAMING
@@ -597,8 +597,8 @@ int ConvertAndSetWindowText(LPTSTR szText)
 		SetWindowText(client, szText);
 /*
 typedef struct _settextex {
-	DWORD flags; 
-	UINT codepage; 
+	DWORD flags;
+	UINT codepage;
 } SETTEXTEX;
 
 SETTEXTEX ste;
@@ -620,10 +620,22 @@ DWORD LoadFileIntoBuffer(HANDLE hFile, PBYTE* ppBuffer, ULONG* plBufferLength, I
 	BOOL bResult;
 
 	*plBufferLength = GetFileSize(hFile, NULL);
+	if (*plBufferLength == INVALID_FILE_SIZE && GetLastError() != NO_ERROR) {
+		ReportLastError();
+		*plBufferLength = 0;
+		*ppBuffer = (PBYTE) GlobalAlloc(GPTR, 2 * sizeof(TCHAR));
+		*pnFileEncoding = TYPE_UNKNOWN;
+		return 0;
+	}
 
 	*ppBuffer = (PBYTE) GlobalAlloc(GPTR, (*plBufferLength+2) * sizeof(TCHAR));
-	if (*ppBuffer == NULL)
+	if (*ppBuffer == NULL) {
 		ReportLastError();
+		*plBufferLength = 0;
+		*ppBuffer = (PBYTE) GlobalAlloc(GPTR, 2 * sizeof(TCHAR));
+		*pnFileEncoding = TYPE_UNKNOWN;
+		return 0;
+	}
 
 	ZeroMemory(*ppBuffer, (*plBufferLength+2) * sizeof(TCHAR));
 
@@ -633,7 +645,7 @@ DWORD LoadFileIntoBuffer(HANDLE hFile, PBYTE* ppBuffer, ULONG* plBufferLength, I
 	if (*plBufferLength >= SIZEOFBOM_UTF_8) {
 
 		bResult = ReadFile(hFile, *ppBuffer, SIZEOFBOM_UTF_8, &dwBytesRead, NULL);
-		if (!bResult || dwBytesRead != (DWORD)SIZEOFBOM_UTF_8)	
+		if (!bResult || dwBytesRead != (DWORD)SIZEOFBOM_UTF_8)
 			ReportLastError();
 
 		if (IsBOM(*ppBuffer, TYPE_UTF_8)) {
@@ -664,7 +676,7 @@ DWORD LoadFileIntoBuffer(HANDLE hFile, PBYTE* ppBuffer, ULONG* plBufferLength, I
 	}
 
 	bResult = ReadFile(hFile, *ppBuffer, *plBufferLength, &dwBytesRead, NULL);
-	if (!bResult || dwBytesRead != (DWORD)*plBufferLength)	
+	if (!bResult || dwBytesRead != (DWORD)*plBufferLength)
 		ReportLastError();
 
 	// check if unicode even if no bom
@@ -692,7 +704,7 @@ DWORD LoadFileIntoBuffer(HANDLE hFile, PBYTE* ppBuffer, ULONG* plBufferLength, I
 		*plBufferLength = *plBufferLength / 2;
 
 #ifndef BUILD_METAPAD_UNICODE
-		nBytesNeeded = WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)*ppBuffer, 
+		nBytesNeeded = WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)*ppBuffer,
 			*plBufferLength, NULL, 0, NULL, NULL);
 
 		pNewBuffer = (PBYTE) GlobalAlloc(GPTR, nBytesNeeded+1);
@@ -712,7 +724,7 @@ DWORD LoadFileIntoBuffer(HANDLE hFile, PBYTE* ppBuffer, ULONG* plBufferLength, I
 
 		GlobalFree((HGLOBAL)*ppBuffer);
 		*ppBuffer = pNewBuffer;
-#endif				
+#endif
 	}
 
 	return dwBytesRead;
@@ -890,7 +902,7 @@ void LoadFile(LPTSTR szFilename, BOOL bCreate, BOOL bMRU)
 	SetTabStops();
 	SendMessage(client, EM_EMPTYUNDOBUFFER, 0, 0);
 
-	if (pBuffer[0] == '.' && 
+	if (pBuffer[0] == '.' &&
 		pBuffer[1] == 'L' &&
 		pBuffer[2] == 'O' &&
 		pBuffer[3] == 'G') {
@@ -962,7 +974,7 @@ void RichModeToDos(LPTSTR *szBuffer)
 			j++; i++;
 		}
 		szNewBuffer[j] = '\0';
-	
+
 		GlobalFree((HGLOBAL) *szBuffer);
 		*szBuffer = szNewBuffer;
 	}
@@ -979,7 +991,6 @@ BOOL SaveFile(LPCTSTR szFilename)
 	LPTSTR pNewBuffer = NULL;
 
 	lFileSize = GetWindowTextLength(client) * sizeof(TCHAR);
-	szBuffer = (LPTSTR) GlobalAlloc(GPTR, lFileSize + (1 * sizeof(TCHAR)));
 
 	hFile = (HANDLE)CreateFile(szFilename, GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 	if (hFile == INVALID_HANDLE_VALUE) {
@@ -987,10 +998,12 @@ BOOL SaveFile(LPCTSTR szFilename)
 		return FALSE;
 	}
 
+	szBuffer = (LPTSTR) GlobalAlloc(GPTR, lFileSize + (1 * sizeof(TCHAR)));
+
 #ifdef USE_RICH_EDIT
 		{
 			TEXTRANGE tr;
-			
+
 			tr.chrg.cpMin = 0;
 			tr.chrg.cpMax = -1;
 			tr.lpstrText = szBuffer;
@@ -1014,7 +1027,7 @@ BOOL SaveFile(LPCTSTR szFilename)
 #ifdef BUILD_METAPAD_UNICODE
 			pNewBuffer = szBuffer;
 #else
-			nBytesNeeded = 2 * (1+MultiByteToWideChar(CP_ACP, 0, (LPCSTR)szBuffer, 
+			nBytesNeeded = 2 * (1+MultiByteToWideChar(CP_ACP, 0, (LPCSTR)szBuffer,
 				lFileSize, NULL, 0));
 
 			pNewBuffer = (LPTSTR) GlobalAlloc(GPTR, nBytesNeeded+1);

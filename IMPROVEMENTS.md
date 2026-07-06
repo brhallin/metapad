@@ -157,11 +157,12 @@ to re-apply fonts at the new scale.
 
 ---
 
-### 4.2 No drag-and-drop onto the editor
-**File:** `src/metapad.c` `WM_CREATE` handler
+### 4.2 No drag-and-drop onto the editor — DONE
+**File:** `src/metapad.c`
 
-`DragAcceptFiles(hwnd, TRUE)` + a `WM_DROPFILES` handler is all that is needed.
-Drag-and-drop file opening is expected behaviour for a Windows text editor.
+Already implemented. The main window is created with the `WS_EX_ACCEPTFILES`
+extended style and a `WM_DROPFILES` handler loads the dropped file. No change
+needed.
 
 ---
 
@@ -175,22 +176,22 @@ by iterating `EM_FINDTEXTEX` and applying a distinct background colour via
 
 ---
 
-### 4.4 `bWin2k` global — dead code
+### 4.4 `bWin2k` global — dead code — DONE
 **File:** `src/metapad.c` / `include/metapad.h`
 
-`bWin2k` is declared as a global but never read or written in the current codebase.
-It appears to be a leftover from a Windows-version-detection branch that was never
-completed or was made redundant by the 64-bit port.  Remove it.
+Already removed. The global declaration is commented out and the only remaining
+mentions sit inside `/* ... */` comment blocks, so no live reference exists. No
+change needed.
 
 ---
 
 ## 5. Quick Wins (Low Risk, High Value)
 
-| # | File | Description |
-|---|------|-------------|
-| A | `src/fileio.c:6` | Change `&` → `&&` in all three `IsBOM` conditions |
-| B | `src/fileio.c:982` | Move `GlobalAlloc` to after successful `CreateFile` |
-| C | `src/fileio.c:622` | Check `GetLastError()` after `GetFileSize`; return on failure |
-| D | `src/fileio.c:625` | Return (not just log) when `GlobalAlloc` returns NULL |
-| E | `src/metapad.c` | Add `DragAcceptFiles` + `WM_DROPFILES` handler |
-| F | `src/metapad.c` | Remove unused `bWin2k` global |
+| # | File | Description | Status |
+|---|------|-------------|--------|
+| A | `src/fileio.c` | Change `&` → `&&` in all three `IsBOM` conditions | Done |
+| B | `src/fileio.c` | Move `GlobalAlloc` to after successful `CreateFile` | Done |
+| C | `src/fileio.c` | Check `GetLastError()` after `GetFileSize`; return on failure | Done |
+| D | `src/fileio.c` | Return (not just log) when `GlobalAlloc` returns NULL | Done |
+| E | `src/metapad.c` | Add `DragAcceptFiles` + `WM_DROPFILES` handler | Already present |
+| F | `src/metapad.c` | Remove unused `bWin2k` global | Already removed |

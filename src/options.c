@@ -63,7 +63,7 @@ void LoadOptions(void)
 #endif
 
 	if (!g_bIniMode) {
-		if (RegOpenKeyEx(HKEY_CURRENT_USER, STR_REGKEY, 0, KEY_ALL_ACCESS, &key) != ERROR_SUCCESS) {
+		if (RegOpenKeyEx(HKEY_CURRENT_USER, STR_REGKEY, 0, KEY_READ, &key) != ERROR_SUCCESS) {
 			return;
 		}
 	}
@@ -72,7 +72,7 @@ void LoadOptions(void)
 		DWORD dwBufferSize;
 
 		dwBufferSize = sizeof(int);
-		
+
 		LoadOptionNumeric(key, _T("bHideGotoOffset"), (LPBYTE)&options.bHideGotoOffset, dwBufferSize);
 		LoadOptionNumeric(key, _T("bSystemColours"), (LPBYTE)&options.bSystemColours, dwBufferSize);
 		LoadOptionNumeric(key, _T("bSystemColours2"), (LPBYTE)&options.bSystemColours2, dwBufferSize);
@@ -90,7 +90,7 @@ void LoadOptions(void)
 		LoadOptionNumeric(key, _T("bStickyWindow"), (LPBYTE)&options.bStickyWindow, dwBufferSize);
 		LoadOptionNumeric(key, _T("bReadOnlyMenu"), (LPBYTE)&options.bReadOnlyMenu, dwBufferSize);
 //		LoadOptionNumeric(key, _T("nStatusFontWidth"), (LPBYTE)&options.nStatusFontWidth, dwBufferSize);
-		LoadOptionNumeric(key, _T("nSelectionMarginWidth"), (LPBYTE)&options.nSelectionMarginWidth, dwBufferSize);		
+		LoadOptionNumeric(key, _T("nSelectionMarginWidth"), (LPBYTE)&options.nSelectionMarginWidth, dwBufferSize);
 		LoadOptionNumeric(key, _T("nMaxMRU"), (LPBYTE)&options.nMaxMRU, dwBufferSize);
 		LoadOptionNumeric(key, _T("nFormatIndex"), (LPBYTE)&options.nFormatIndex, dwBufferSize);
 		LoadOptionNumeric(key, _T("nTransparentPct"), (LPBYTE)&options.nTransparentPct, dwBufferSize);
@@ -161,7 +161,7 @@ void LoadOptions(void)
 #ifdef USE_RICH_EDIT
 		LoadOptionBinary(key, _T("HyperlinkColour"), (LPBYTE)&options.HyperlinkColour, dwBufferSize);
 #endif
-		
+
 		dwBufferSize = sizeof(RECT);
 		LoadOptionBinary(key, _T("rMargins"), (LPBYTE)&options.rMargins, dwBufferSize);
 
@@ -389,11 +389,11 @@ void SaveOptions(void)
 	writeSucceeded &= SaveOption(key, _T("HyperlinkColour"), REG_BINARY, (LPBYTE)&options.HyperlinkColour, sizeof(COLORREF));
 #endif
 	writeSucceeded &= SaveOption(key, _T("rMargins"), REG_BINARY, (LPBYTE)&options.rMargins, sizeof(RECT));
-	
+
 	if (!writeSucceeded) {
 		ReportLastError();
 	}
-	
+
 	if (key) {
 		RegCloseKey(key);
 	}
@@ -406,7 +406,7 @@ void LoadWindowPlacement(int* left, int* top, int* width, int* height, int* nSho
 	BOOL bSuccess = TRUE;
 
 	if (!g_bIniMode) {
-		if (RegOpenKeyEx(HKEY_CURRENT_USER, STR_REGKEY, 0, KEY_ALL_ACCESS, &key) != ERROR_SUCCESS) {
+		if (RegOpenKeyEx(HKEY_CURRENT_USER, STR_REGKEY, 0, KEY_READ, &key) != ERROR_SUCCESS) {
 			bSuccess = FALSE;
 		}
 	}
@@ -436,7 +436,7 @@ void LoadMenusAndData(void)
 	BOOL bLoad = TRUE;
 
 	if (!g_bIniMode) {
-		if (RegOpenKeyEx(HKEY_CURRENT_USER, STR_REGKEY, 0, KEY_ALL_ACCESS, &key) != ERROR_SUCCESS) {
+		if (RegOpenKeyEx(HKEY_CURRENT_USER, STR_REGKEY, 0, KEY_READ, &key) != ERROR_SUCCESS) {
 			bLoad = FALSE;
 		}
 	}
@@ -457,7 +457,7 @@ void LoadMenusAndData(void)
 			LoadOptionNumeric(key, _T("bNoFindHidden"), (LPBYTE)&bNoFindHidden, sizeof(BOOL));
 		}
 		LoadOptionString(key, _T("FileFilter"), (LPBYTE)&szCustomFilter, sizeof(szCustomFilter));
-		
+
 		if (!options.bNoSaveHistory) {
 #ifdef BUILD_METAPAD_UNICODE
 			if (key) {
@@ -484,7 +484,7 @@ void LoadMenusAndData(void)
 					LoadBoundedOptionString(key, keyname, (LPBYTE)&ReplaceArray[i], MAXFIND);
 				}
 			}
-#endif	
+#endif
 		}
 
 		if (options.bSaveDirectory) {
@@ -567,7 +567,7 @@ void SaveMenusAndData(void)
 		SaveOption(key, _T("bCloseAfterFind"), REG_DWORD, (LPBYTE)&bCloseAfterFind, sizeof(BOOL));
 		SaveOption(key, _T("bNoFindHidden"), REG_DWORD, (LPBYTE)&bNoFindHidden, sizeof(BOOL));
 	}
-	
+
 	if (!options.bNoSaveHistory) {
 #ifdef BUILD_METAPAD_UNICODE
 		SaveOption(key, _T("FindArray_U"), REG_BINARY, (LPBYTE)&FindArray, sizeof(TCHAR) * NUMFINDS * MAXFIND);

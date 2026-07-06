@@ -237,7 +237,7 @@ LRESULT APIENTRY EditProc(HWND hwndEdit, UINT uMsg, WPARAM wParam, LPARAM lParam
 				SetPixel(clientDC, 5, -(1+nFontHeight/2) + nFontHeight * nLine, RGB(255, 0, 255));
 				SetPixel(clientDC, 4, -(2+nFontHeight/2) + nFontHeight * nLine, RGB(255, 0, 255));
 			}
-			
+
 			ReleaseDC(client, clientDC);
 			return lRes;
 		}
@@ -334,7 +334,7 @@ LRESULT APIENTRY EditProc(HWND hwndEdit, UINT uMsg, WPARAM wParam, LPARAM lParam
 			CallWindowProc(wpOrigEditProc, hwndEdit, uMsg, wParam, lParam);
 			if (options.bAutoIndent) {
 				int i = 0;
-				LONG lLineLen, lLine;	
+				LONG lLineLen, lLine;
 				LPTSTR szBuffer, szIndent;
 				CHARRANGE cr;
 
@@ -348,7 +348,7 @@ LRESULT APIENTRY EditProc(HWND hwndEdit, UINT uMsg, WPARAM wParam, LPARAM lParam
 				lLineLen = CallWindowProc(wpOrigEditProc, client, EM_LINELENGTH, (WPARAM)cr.cpMin, 0);
 
 				lLineLen = CallWindowProc(wpOrigEditProc, client, EM_LINELENGTH, (WPARAM)cr.cpMin - 1, 0);
-				
+
 				szBuffer = (LPTSTR) GlobalAlloc(GPTR, (lLineLen+2) * sizeof(TCHAR));
 				szIndent = (LPTSTR) GlobalAlloc(GPTR, (lLineLen+2) * sizeof(TCHAR));
 
@@ -391,10 +391,10 @@ LRESULT APIENTRY EditProc(HWND hwndEdit, UINT uMsg, WPARAM wParam, LPARAM lParam
 			if (!bReplacingAll)
 				SendMessage(hwndEdit, WM_SETREDRAW, (WPARAM)TRUE, 0);
 			SetWindowPos(client, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
-			
+
 			return lTmp;
 		}
-	} 
+	}
 	return CallWindowProc(wpOrigEditProc, hwndEdit, uMsg, wParam, lParam);
 }
 
@@ -404,7 +404,7 @@ LRESULT WINAPI MainWndProc(HWND hwndMain, UINT Msg, WPARAM wParam, LPARAM lParam
 		LoadFileFromMenu(LOWORD(wParam), FALSE);
 		return FALSE;
 	}
-	
+
 	switch(Msg) {
 //	case WM_ERASEBKGND:
 //		return (LRESULT)1;
@@ -462,7 +462,7 @@ LRESULT WINAPI MainWndProc(HWND hwndMain, UINT Msg, WPARAM wParam, LPARAM lParam
 
 		if (bShowToolbar)
 			SendMessage(toolbar, WM_SIZE, 0, 0);
-		
+
 		break;
 	}
 #ifndef USE_RICH_EDIT
@@ -501,7 +501,7 @@ LRESULT WINAPI MainWndProc(HWND hwndMain, UINT Msg, WPARAM wParam, LPARAM lParam
 		INT nPos = LOWORD(lParam);
 		if ((BOOL)HIWORD(lParam) == TRUE)
 			break;
-		
+
 		if (nPos == EDITPOS) {
 			CHARRANGE cr;
 
@@ -958,7 +958,7 @@ LRESULT WINAPI MainWndProc(HWND hwndMain, UINT Msg, WPARAM wParam, LPARAM lParam
 				/*
 				if (bOldDirty && bDirtyFile && !SendMessage(client, EM_CANUNDO, 0, 0)) {
 					TCHAR szBuffer[MAXFN];
-					
+
 					bDirtyFile = FALSE;
 					GetWindowText(hwndMain, szBuffer, GetWindowTextLength(hwndMain) + 1);
 					SetWindowText(hwndMain, szBuffer + 3);
@@ -994,7 +994,7 @@ LRESULT WINAPI MainWndProc(HWND hwndMain, UINT Msg, WPARAM wParam, LPARAM lParam
 						if (hMem) {
 							DWORD dwLastError;
 							szOrig = GlobalLock(hMem);
-				
+
 							hMem2 = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, sizeof(TCHAR) * (lstrlen(szOrig) + 2));
 							szNew = GlobalLock(hMem2);
 							if (szNew && szOrig) {
@@ -1080,7 +1080,7 @@ LRESULT WINAPI MainWndProc(HWND hwndMain, UINT Msg, WPARAM wParam, LPARAM lParam
 						ReportLastError();
 						break;
 					}
-					
+
 					if (OpenClipboard(NULL)) {
 						EmptyClipboard();
 						SetClipboardData(CF_TEXT, hMem);
@@ -1163,7 +1163,7 @@ LRESULT WINAPI MainWndProc(HWND hwndMain, UINT Msg, WPARAM wParam, LPARAM lParam
 #endif
 					lStartLineIndex = SendMessage(client, EM_LINEINDEX, (WPARAM)lStartLine, 0);
 					lLineLen = SendMessage(client, EM_LINELENGTH, (WPARAM)lStartLineIndex, 0);
-					
+
 					szTemp = (LPTSTR) GlobalAlloc(GPTR, (lLineLen+2) * sizeof(TCHAR));
 					*((LPWORD)szTemp) = (USHORT)(lLineLen + 1);
 					SendMessage(client, EM_GETLINE, (WPARAM)lStartLine, (LPARAM)(LPCTSTR)szTemp);
@@ -1172,7 +1172,7 @@ LRESULT WINAPI MainWndProc(HWND hwndMain, UINT Msg, WPARAM wParam, LPARAM lParam
 					for (i = 0; i < lLineLen; ++i)
 						if (szTemp[i] != '\t' && szTemp[i] != ' ')
 							break;
-					
+
 					if (cr.cpMin - lStartLineIndex == i)
 						cr.cpMin = cr.cpMax = lStartLineIndex;
 					else
@@ -1360,7 +1360,7 @@ endinsertfile:
 				{
 					TCHAR szTmp[MAXFN];
 					int nRes;
-						
+
 					if (!options.bReadOnlyMenu) break;
 
 					bReadOnly = !GetCheckedState(GetMenu(hwndMain), ID_READONLY, FALSE);
@@ -1380,9 +1380,9 @@ endinsertfile:
 						bReadOnly = !bReadOnly;
 						break;
 					}
-					
+
 					GetWindowText(hwndMain, szTmp, GetWindowTextLength(hwndMain) + 1);
-					
+
 					if (bReadOnly) {
 						lstrcat(szTmp, _T(" "));
 						lstrcat(szTmp, GetString(IDS_READONLY_INDICATOR));
@@ -1512,11 +1512,11 @@ endinsertfile:
 								FixMRUMenus();
 								PopulateMRUList();
 							}
-							
+
 							if (oldOptions.bUnFlatToolbar != options.bUnFlatToolbar) {
 								DestroyWindow(toolbar);
 								CreateToolbar();
-							}								
+							}
 
 							if ((memcmp((LPVOID)(LPVOID)(bPrimaryFont ? &oldOptions.PrimaryFont : &oldOptions.SecondaryFont), (LPVOID)(bPrimaryFont ? &options.PrimaryFont : &options.SecondaryFont), sizeof(LOGFONT)) != 0) ||
 								(oldOptions.nTabStops != options.nTabStops) ||
@@ -1669,7 +1669,7 @@ endinsertfile:
 						SetWindowLong(client, GWL_STYLE, GetWindowLong(client, GWL_STYLE) & ~WS_HSCROLL);
 					else if (!options.bHideScrollbars)
 						SetWindowLong(client, GWL_STYLE, GetWindowLong(client, GWL_STYLE) | WS_HSCROLL);
-					
+
 					SetWindowPos(client, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
 #else
 					LONG lFileSize = GetWindowTextLength(client);
@@ -1688,7 +1688,7 @@ endinsertfile:
 						ReportLastError();
 
 					CreateClient(hwnd, _T(""), bWordWrap);
-					
+
 					SetWindowText(client, szBuffer);
 
 					SendMessage(client, EM_SETSEL, (WPARAM)cr.cpMin, (LPARAM)cr.cpMax);
@@ -1724,7 +1724,7 @@ endinsertfile:
 					TCHAR buf[200];
 
 					GetModuleFileName(hinst, buf, MAXFN);
-					
+
 					pch = _tcsrchr(buf, _T('\\'));
 					++pch;
 					*pch = '\0';
@@ -1735,7 +1735,7 @@ endinsertfile:
 				}
 				break;
 			*/
-			case ID_STRIPCHAR: 
+			case ID_STRIPCHAR:
 			case ID_INDENT:
 			case ID_UNINDENT: {
 				LONG lStartLine, lEndLine, lStartLineIndex, lEndLineIndex, lMaxLine, lEndLineLen;
@@ -1771,7 +1771,7 @@ endinsertfile:
 					//ERROROUT(_T("This function will not work with word wrap enabled."));
 					//break;
 				}
-				
+
 				lStartLineIndex = SendMessage(client, EM_LINEINDEX, (WPARAM)lStartLine, 0);
 				lEndLineIndex = SendMessage(client, EM_LINEINDEX, (WPARAM)lEndLine, 0);
 				lMaxLine = SendMessage(client, EM_GETLINECOUNT, 0, 0) - 1;
@@ -1787,9 +1787,9 @@ endinsertfile:
 				else {
 					lstrcpy(szPrefix, _T("\t"));
 				}
-				
+
 				lEndLineLen = SendMessage(client, EM_LINELENGTH, (WPARAM)lEndLineIndex, 0);
-				if ((lEndLine == lMaxLine) && (cr.cpMin != cr.cpMax) && (cr.cpMax != lEndLineIndex) && 
+				if ((lEndLine == lMaxLine) && (cr.cpMin != cr.cpMax) && (cr.cpMax != lEndLineIndex) &&
 					((lEndLine != lStartLine) || (cr.cpMin == lEndLineIndex && (cr.cpMax - cr.cpMin - 1) == lEndLineLen))) {
 					bEnd = TRUE;
 				}
@@ -1853,7 +1853,7 @@ endinsertfile:
 #endif
 					SendMessage(client, EM_REPLACESEL, (WPARAM)TRUE, (LPARAM)szBuffer);
 					if (SendMessage(client, EM_GETLINECOUNT, 0, 0) > lBefore) {
-						SendMessage(client, EM_UNDO, 0, 0);							
+						SendMessage(client, EM_UNDO, 0, 0);
 					}
 					else {
 						lEndLineIndex = SendMessage(client, EM_LINEINDEX, (WPARAM)lEndLine, 0);
@@ -1935,12 +1935,12 @@ endinsertfile:
 					psd.hInstance = hinstLang;
 					psd.rtMargin = options.rMargins;
 					psd.lpPageSetupTemplateName = MAKEINTRESOURCE(IDD_PAGE_SETUP);
-					
+
 					if (!GetLocaleInfo(LOCALE_USER_DEFAULT, LOCALE_IMEASURE, (LPTSTR)&szLocale, sizeof(szLocale))) {
 						ReportLastError();
 					}
 					bMetric = (lstrcmp(szLocale, _T("0")) == 0);
-					
+
 					if (bMetric) {
 						psd.rtMargin.bottom = (long)(psd.rtMargin.bottom * 2.54);
 						psd.rtMargin.top = (long)(psd.rtMargin.top * 2.54);
@@ -2129,7 +2129,7 @@ endinsertfile:
 
 						szDest[lstrlen(szSrc)] = '\0';
 						for (i = lstrlen(szSrc)-1, j = i; i >= 0; --i) {
-							
+
 							if (bStrip) {
 								if (szSrc[i] == '\t' || szSrc[i] == ' ') {
 									continue;
@@ -2153,7 +2153,7 @@ endinsertfile:
 					{
 						LONG i;
 						lstrcpy(szDest, szSrc);
-						
+
 						for (i = 0; i < nSize; i++) {
 							if (_istascii(szDest[i])) {
 								switch ((TCHAR)(ULONG_PTR)CharLower((LPTSTR)(ULONG_PTR)(unsigned char)szDest[i])) {
@@ -2183,7 +2183,7 @@ endinsertfile:
 						}
 					}
 					break;
-				case ID_MAKE_LOWER:	
+				case ID_MAKE_LOWER:
 					lstrcpy(szDest, szSrc);
 					CharLowerBuff(szDest, nSize);
 					break;
@@ -2491,7 +2491,7 @@ endinsertfile:
 					LPTSTR szTemp;
 					CHARRANGE cr;
 					HCURSOR hcur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-								
+
 					lFileSize = GetWindowTextLength(client);
 					lMaxLine = SendMessage(client, EM_GETLINECOUNT, 0, 0);
 					szBuffer = (LPTSTR) GlobalAlloc(GPTR, (lFileSize + lMaxLine + 1) * sizeof(TCHAR));
@@ -2541,13 +2541,13 @@ endinsertfile:
 			case ID_CONTROL_SHIFT_ENTER:
 #ifdef USE_RICH_EDIT
 			{
-				BYTE keys[256]; 
-				GetKeyboardState(keys); 
-				keys[VK_SHIFT] &= 0x7F; 
-				SetKeyboardState(keys); 
-				SendMessage(client, WM_KEYDOWN, (WPARAM)VK_RETURN, 0); 
-				keys[VK_SHIFT] |= 0x80; 
-				SetKeyboardState(keys); 
+				BYTE keys[256];
+				GetKeyboardState(keys);
+				keys[VK_SHIFT] &= 0x7F;
+				SetKeyboardState(keys);
+				SendMessage(client, WM_KEYDOWN, (WPARAM)VK_RETURN, 0);
+				keys[VK_SHIFT] |= 0x80;
+				SetKeyboardState(keys);
 			}
 #else
 				SendMessage(client, WM_CHAR, (WPARAM)'\r', 0);
@@ -2608,10 +2608,10 @@ endinsertfile:
 			}
 
 			bFinding = (lstrcmp(lpfr->lpstrFindWhat, _T("dummy_find")) == 0);
-			
+
 			SendDlgItemMessage(hdlgFind, ID_DROP_FIND, WM_GETTEXT, MAXFIND, (WPARAM)szBuffer);
 			lstrcpy(lpfr->lpstrFindWhat, szBuffer);
-						
+
 			nIdx = SendDlgItemMessage(hdlgFind, ID_DROP_FIND, CB_FINDSTRINGEXACT, 0, (WPARAM)szBuffer);
 			if (nIdx == CB_ERR) {
 				if (SendDlgItemMessage(hdlgFind, ID_DROP_FIND, CB_GETCOUNT, 0, 0) >= NUMFINDS) {
@@ -2636,7 +2636,7 @@ endinsertfile:
 				}
 				SendDlgItemMessage(hdlgFind, ID_DROP_REPLACE, CB_INSERTSTRING, 0, (WPARAM)lpfr->lpstrReplaceWith);
 				SendDlgItemMessage(hdlgFind, ID_DROP_REPLACE, CB_SETCURSEL, (LPARAM)0, 0);
-			
+
 				if (!bNoFindHidden) {
 					ParseForEscapeSeqs(lpfr->lpstrReplaceWith);
 				}
@@ -2655,7 +2655,7 @@ endinsertfile:
 				TCHAR szMsg[25];
 				CHARRANGE cr, store = {0,0};
 				BOOL bSelection = BST_CHECKED == SendDlgItemMessage(hdlgFind, IDC_RADIO_SELECTION, BM_GETCHECK, 0, 0);
-				
+
 				if (bSelection) {
 #ifdef USE_RICH_EDIT
 					SendMessage(client, EM_EXGETSEL, 0, (LPARAM)&cr);
@@ -2732,7 +2732,7 @@ endinsertfile:
 #else
 				SendMessage(client, EM_SETSEL, (WPARAM)cr.cpMin, (LPARAM)cr.cpMax);
 #endif
-				
+
 				SendMessage(client, WM_SETREDRAW, (WPARAM)TRUE, 0);
 
 				InvalidateRect(client, NULL, TRUE);
@@ -2809,7 +2809,7 @@ endinsertfile:
 				}
 			}
 			SendMessage(client, EM_SCROLLCARET, 0, 0);
-		
+
 			return FALSE;
 		}
 		return DefWindowProc(hwndMain, Msg, wParam, lParam);
@@ -2854,6 +2854,44 @@ DWORD WINAPI LoadThread(LPVOID lpParameter)
 	return 0;
 }
 
+static LPTSTR SkipCommandLineToken(LPTSTR p)
+{
+	while (*p == _T(' ')) ++p;
+	if (*p == _T('"')) {
+		++p;
+		while (*p && *p != _T('"')) ++p;
+		if (*p == _T('"')) ++p;
+	}
+	else {
+		while (*p && *p != _T(' ')) ++p;
+	}
+	while (*p == _T(' ')) ++p;
+	return p;
+}
+
+static BOOL FirstTokenIsNotepad(LPCTSTR p)
+{
+	TCHAR token[MAXFN];
+	LPCTSTR pName;
+	int i = 0;
+
+	while (*p == _T(' ')) ++p;
+	if (*p == _T('"')) {
+		++p;
+		while (*p && *p != _T('"') && i < MAXFN - 1) token[i++] = *p++;
+	}
+	else {
+		while (*p && *p != _T(' ') && i < MAXFN - 1) token[i++] = *p++;
+	}
+	token[i] = _T('\0');
+
+	pName = _tcsrchr(token, _T('\\'));
+	if (pName == NULL)
+		return FALSE;
+
+	return (lstrcmpi(pName + 1, _T("notepad.exe")) == 0);
+}
+
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
 	WNDCLASS wc;
@@ -2886,16 +2924,18 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	hinstThis = hInstance;
 
 #ifdef BUILD_METAPAD_UNICODE
-	szCmdLine = GetCommandLine();
-	szCmdLine = _tcschr(szCmdLine, _T(' ')) + 1;
+	szCmdLine = SkipCommandLineToken(GetCommandLine());
 #else
 	szCmdLine = lpCmdLine;
 #endif
 
+	if (FirstTokenIsNotepad(szCmdLine))
+		szCmdLine = SkipCommandLineToken(szCmdLine);
+
 	{
 		TCHAR* pch;
 		GetModuleFileName(hinstThis, szMetapadIni, MAXFN);
-			
+
 		pch = _tcsrchr(szMetapadIni, _T('\\'));
 		++pch;
 		*pch = '\0';
@@ -2970,11 +3010,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		left = top = width = height = CW_USEDEFAULT;
 		nCmdShow = SW_SHOWNORMAL;
 	}
-	
+
 	/*
 	{
 		OSVERSIONINFO vi;
-		
+
 		vi.dwOSVersionInfoSize = sizeof(vi);
 		GetVersionEx(&vi);
 		if (vi.dwPlatformId == VER_PLATFORM_WIN32_NT && vi.dwMajorVersion >= 5) {
@@ -3045,7 +3085,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 /*
 	if (bWin2k) {
 		HMODULE mh;
-			
+
 		mh = GetModuleHandle(_T("user32.dll"));
 		SetLWA = (SLWA)(GetProcAddress(mh, "SetLayeredWindowAttributes"));
 		if (SetLWA) {
@@ -3062,10 +3102,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 */
 	{
 		HMODULE hm;
-			
+
 		hm = GetModuleHandle(_T("user32.dll"));
 		SetLWA = (SLWA)(GetProcAddress(hm, "SetLayeredWindowAttributes"));
-	
+
 		if (SetLWA) {
 			SetLWA(hwnd, 0, 255, LWA_ALPHA);
 		}
@@ -3074,7 +3114,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 			DeleteMenu(hsub, 4, MF_BYPOSITION);
 		}
 	}
-	
+
 	accel = LoadAccelerators(hinstLang, MAKEINTRESOURCE(IDR_ACCELERATOR));
 	if (!accel) {
 		ReportLastError();
@@ -3095,6 +3135,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		return FALSE;
 	}
 	SetClientFont(bPrimaryFont);
+
+	{
+		INITCOMMONCONTROLSEX icc;
+		icc.dwSize = sizeof(icc);
+		icc.dwICC = ICC_BAR_CLASSES | ICC_STANDARD_CLASSES;
+		InitCommonControlsEx(&icc);
+	}
 
 	uFindReplaceMsg = RegisterWindowMessage(FINDMSGSTRING);
 
@@ -3148,13 +3195,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	nReplaceMax = -1;
 	bInsertMode = TRUE;
 
-	{
-		INITCOMMONCONTROLSEX icc;
-		icc.dwSize = sizeof(icc);
-		icc.dwICC = ICC_BAR_CLASSES | ICC_STANDARD_CLASSES;
-		InitCommonControlsEx(&icc);
-	}
-
 	if (options.bRecentOnOwn)
 		FixMRUMenus();
 
@@ -3174,7 +3214,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		if (options.szFavDir[0] == '\0' || (handle = FindFirstFile(options.szFavDir, &FindFileData)) == INVALID_HANDLE_VALUE) {
 			TCHAR* pch;
 			GetModuleFileName(hInstance, szFav, MAXFN);
-			
+
 			pch = _tcsrchr(szFav, _T('\\'));
 			++pch;
 			*pch = '\0';
@@ -3194,12 +3234,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 	if (lstrlen(szCmdLine) > 0) {
 		int nCmdLen;
-	
+
 		nCmdLen = lstrlen(szCmdLine);
 
 		if (nCmdLen > 1 && szCmdLine[0] == '/') {
 			TCHAR chOption = (TCHAR)(ULONG_PTR)CharLower((LPTSTR)(ULONG_PTR)(unsigned char)szCmdLine[1]);
-			
+
 			if (chOption == 'p') {
 				if (szCmdLine[3] == _T('\"') && szCmdLine[nCmdLen - 1] == _T('\"'))
 					lstrcpyn(szFile, szCmdLine + 4, nCmdLen - 1);
@@ -3257,7 +3297,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		bLoading = TRUE;
 
 		GetFullPathName(szFile, MAXFN, szFile, NULL);
-		
+
 		ExpandFilename(szFile);
 #ifdef USE_RICH_EDIT
 		{

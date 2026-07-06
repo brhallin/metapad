@@ -65,6 +65,7 @@ mkdir -p build
 (cd res && windres -I../include -DUSE_RICH_EDIT metapad.rc -o ../build/metapad.res -O coff)
 
 gcc -DUSE_RICH_EDIT -DBUILD_METAPAD_UNICODE -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 \
+    -ffunction-sections -fdata-sections \
     -Iinclude \
     -c src/metapad.c src/options.c src/fileio.c src/ui.c src/search.c \
        src/dialogs.c src/print.c src/cencode.c src/cdecode.c
@@ -75,7 +76,7 @@ gcc build/metapad.o build/options.o build/fileio.o build/ui.o build/search.o \
     build/dialogs.o build/print.o build/cencode.o build/cdecode.o build/metapad.res \
     -o build/metapad.exe \
     -lcomctl32 -lkernel32 -luser32 -lgdi32 -lcomdlg32 -ladvapi32 -lshell32 \
-    -mwindows
+    -mwindows -Wl,--gc-sections -s
 ```
 
 </details>
@@ -84,6 +85,48 @@ gcc build/metapad.o build/options.o build/fileio.o build/ui.o build/search.o \
 > functions (`_mbsncpy`, `_mbsrchr`, etc.). Without `_MBCS`, the `TCHAR` macros
 > map directly to standard ANSI functions (`strncpy`, `strrchr`, etc.), which
 > work fine.
+
+## Installing as the Notepad replacement
+
+An NSIS installer script is provided at `installer/metapad.nsi`. It builds a
+self-contained `MetapadSetup.exe` that installs metapad to `Program Files`,
+adds Start Menu shortcuts, registers an entry in Add/Remove Programs, and lets
+metapad take over from Windows Notepad using one of two methods.
+
+### Building the installer
+
+Requires [NSIS](https://nsis.sourceforge.io) (`winget install NSIS.NSIS`).
+Build `build/metapad.exe` first, then run from the `installer/` folder:
+
+```powershell
+makensis installer\metapad.nsi
+```
+
+Output is written to `installer/MetapadSetup.exe`. Run it elevated
+(it requests administrator rights automatically).
+
+### Replacement modes
+
+The installer's mode page offers two ways to take over from Notepad:
+
+- **Registry redirect (default, recommended).** Sets an *Image File Execution
+  Options* `Debugger` value for `notepad.exe` pointing at metapad. Windows
+  launches metapad in place of Notepad without touching any system file. It is
+  non-destructive and Windows Update / System File Checker will not revert it.
+  Uninstalling simply removes the registry value.
+- **File replacement.** Backs up the original `notepad.exe` from each location
+  into the install folder, then takes ownership and overwrites it (the same
+  effect as the classic `install.bat`, but reversible). Uninstalling restores
+  the backups.
+
+The redirect method relies on metapad detecting and skipping the `notepad.exe`
+path that Windows injects on the command line; this is handled in `WinMain`
+(`FirstTokenIsNotepad` / `SkipCommandLineToken`).
+
+> **Notes:** In file-replacement mode the 64-bit `metapad.exe` is also placed
+> in the 32-bit `SysWOW64` slot, matching the original batch file. On Windows 11
+> the redirect covers the classic `notepad.exe` launch path, but the Store
+> Notepad app tile may bypass it.
 
 ### Source changes required for 64-bit compatibility
 

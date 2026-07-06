@@ -31,6 +31,7 @@ Pop-Location
 
 Write-Host "Compiling sources..."
 gcc -DUSE_RICH_EDIT -DBUILD_METAPAD_UNICODE -D__GNUWIN32__ -DNDEBUG -DWIN32 -D_WINDOWS -O2 `
+    -ffunction-sections -fdata-sections `
     -Iinclude `
     -c src/metapad.c src/options.c src/fileio.c src/ui.c src/search.c `
        src/dialogs.c src/print.c src/cencode.c src/cdecode.c
@@ -42,6 +43,6 @@ gcc build/metapad.o build/options.o build/fileio.o build/ui.o build/search.o `
     build/dialogs.o build/print.o build/cencode.o build/cdecode.o build/metapad.res `
     -o build/metapad.exe `
     -lcomctl32 -lkernel32 -luser32 -lgdi32 -lcomdlg32 -ladvapi32 -lshell32 `
-    -mwindows
+    -mwindows "-Wl,--gc-sections" -s
 
 Write-Host "Done: build/metapad.exe"
